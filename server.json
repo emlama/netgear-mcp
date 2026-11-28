@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.emlama/netgear-mcp",
+  "title": "NETGEAR Router",
+  "description": "Experimental: read and change NETGEAR router settings (devices, guest Wi-Fi, blocking, speed tests).",
+  "version": "0.1.0",
+  "repository": {
+    "url": "https://github.com/emlama/netgear-mcp",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/emlama/netgear-mcp",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "netgear-mcp",
+      "version": "0.1.0",
+      "runtimeHint": "uvx",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        { "name": "NETGEAR_MODEL", "description": "Router model profile, e.g. mr80, rax50, r7000 (see docs/supported-models.md)", "isRequired": true, "default": "mr80" },
+        { "name": "NETGEAR_HOST", "description": "Router address", "default": "192.168.1.1" },
+        { "name": "NETGEAR_SECRET_STORE", "description": "Where the admin password comes from: keychain (macOS) or env", "default": "keychain" },
+        { "name": "NETGEAR_ROUTER_PASSWORD", "description": "Router admin password (only used when NETGEAR_SECRET_STORE=env)", "isSecret": true }
+      ]
+    }
+  ]
+}

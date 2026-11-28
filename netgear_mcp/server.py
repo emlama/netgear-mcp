@@ -9,6 +9,7 @@ from pathlib import Path
 
 import urllib3
 from mcp.server.mcpserver import MCPServer
+from mcp.types import ToolAnnotations
 
 from netgear_mcp.adapters.env_secrets import EnvSecretStore
 from netgear_mcp.adapters.file_catalog import FileModelCatalog
@@ -67,12 +68,44 @@ def _write_tool(engine: CapabilityEngine, cid: str):
     return tool
 
 
+def _title(spec: CapabilitySpec) -> str:
+    if spec.title:
+        return spec.title
+    words = spec.id.replace("_", " ")
+    return words[:1].upper() + words[1:]
+
+
+def _annotations(spec: CapabilitySpec) -> ToolAnnotations:
+    """MCP hints. Everything talks only to the local router, so never open-world."""
+    if spec.kind is Kind.READ:
+        return ToolAnnotations(
+            title=_title(spec), read_only_hint=True, destructive_hint=False,
+            idempotent_hint=True, open_world_hint=False,
+        )
+    return ToolAnnotations(
+        title=_title(spec),
+        read_only_hint=False,
+        destructive_hint=True if spec.destructive is None else spec.destructive,
+        idempotent_hint=True if spec.idempotent is None else spec.idempotent,
+        open_world_hint=False,
+    )
+
+
+def _description(spec: CapabilitySpec) -> str:
+    base = " ".join((spec.notes or _title(spec)).split())
+    if spec.kind is Kind.READ:
+        return base
+    return f"{base} Call with confirm=false first to preview; it only changes the router with confirm=true."
+
+
 def build_server(profile: ModelProfile, engine: CapabilityEngine) -> MCPServer:
     server = MCPServer(f"netgear-{profile.model}")
     for cid, spec in profile.enabled_capabilities().items():
         make = _read_tool if spec.kind is Kind.READ else _write_tool
-        description = spec.notes or f"{spec.kind.value} capability {cid}"
-        server.add_tool(make(engine, cid), name=cid, description=description)
+        server.add_tool(
+            make(engine, cid), name=cid, title=_title(spec),
+            description=_description(spec), annotations=_annotations(spec),
+        )
     return server
 
 

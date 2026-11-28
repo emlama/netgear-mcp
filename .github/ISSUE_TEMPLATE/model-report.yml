@@ -11,7 +11,7 @@ body:
         **Run this first** (read-only: it never changes a setting):
 
         ```sh
-        NETGEAR_MODEL=<your model, e.g. rax50> uvx --from git+https://github.com/emlama/netgear-mcp netgear-mcp diagnose
+        NETGEAR_MODEL=<your model, e.g. rax50> uvx netgear-mcp diagnose
         ```
 
         The report contains only the model, the firmware, and which reads pass, with field names but **no values**.

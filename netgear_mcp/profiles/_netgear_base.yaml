@@ -5,140 +5,165 @@ transport_defaults:
   soap: { host: 192.168.1.1, port: 443, ssl: true }
 capabilities:
   list_devices:
+    notes: "List every device currently attached to the router (wired and wireless): name, IP, MAC, connection type, signal and link rate. Use this to find a device's MAC before blocking or renaming it."
     kind: read
     mechanism: pynetgear_method
     tier: 1
     pynetgear_method: get_attached_devices_2
   traffic_usage:
+    notes: "Internet traffic totals (download/upload and connection time) for today, yesterday, this week, this month and last month. Requires the traffic meter to be enabled."
     kind: read
     mechanism: pynetgear_method
     tier: 1
     pynetgear_method: get_traffic_meter
   speed_test_result:
+    notes: "Result of the most recent internet speed test (download, upload, ping). Start a new test with run_speed_test where available."
     kind: read
     mechanism: pynetgear_method
     tier: 1
     pynetgear_method: get_new_speed_test_result
   info:
+    notes: "Router identity: model name, firmware version, hardware version and device mode."
     kind: read
     mechanism: pynetgear_method
     tier: 1
     pynetgear_method: get_info
   system_info:
+    notes: "Router health: CPU and memory utilization, flash and memory size."
     kind: read
     mechanism: pynetgear_method
     tier: 1
     pynetgear_method: get_system_info
   guest_2g_enabled:
+    notes: "Whether the 2.4 GHz guest Wi-Fi network is enabled (true/false)."
     kind: read
     mechanism: pynetgear_method
     tier: 1
     pynetgear_method: get_2g_guest_access_enabled
   guest_5g_enabled:
+    notes: "Whether the 5 GHz guest Wi-Fi network is enabled (true/false)."
     kind: read
     mechanism: pynetgear_method
     tier: 1
     pynetgear_method: get_5g_guest_access_enabled
   parental_controls_status:
+    notes: "Whether parental controls are enabled (true/false)."
     kind: read
     mechanism: pynetgear_method
     tier: 1
     pynetgear_method: get_parental_control_enable_status
   qos_status:
+    notes: "Whether Quality of Service (QoS) is enabled (true/false)."
     kind: read
     mechanism: pynetgear_method
     tier: 1
     pynetgear_method: get_qos_enable_status
   access_control_status:
+    notes: "Whether device access control (the allow/block list) is enabled (true/false)."
     kind: read
     mechanism: pynetgear_method
     tier: 1
     pynetgear_method: get_block_device_enable_status
   uptime:
+    notes: "How long the router has been running since its last reboot."
     kind: read
     mechanism: soap_raw
     tier: 1
     service: DeviceInfo:1
     action: GetSysUpTime
   wan_info:
+    notes: "Internet (WAN) connection details: connection type, external IP, gateway, DNS servers, subnet and MTU."
     kind: read
     mechanism: soap_raw
     tier: 1
     service: WANIPConnection:1
     action: GetInfo
   wan_link:
+    notes: "Physical internet link status (whether the WAN/Ethernet uplink is up)."
     kind: read
     mechanism: soap_raw
     tier: 1
     service: WANEthernetLinkConfig:1
     action: GetEthernetLinkStatus
   lan_info:
+    notes: "Local network settings: router LAN IP, subnet, MAC and whether DHCP is enabled."
     kind: read
     mechanism: soap_raw
     tier: 1
     service: LANConfigSecurity:1
     action: GetInfo
   remote_management:
+    notes: "Whether remote management (admin access from the internet) is enabled, and on which port."
     kind: read
     mechanism: soap_raw
     tier: 1
     service: WANIPConnection:1
     action: GetRemoteManagementEnableStatus
   time_zone:
+    notes: "The router's configured time zone and daylight-saving setting."
     kind: read
     mechanism: soap_raw
     tier: 1
     service: DeviceConfig:1
     action: GetTimeZoneInfo
   ntp:
+    notes: "The NTP time servers the router uses."
     kind: read
     mechanism: soap_raw
     tier: 1
     service: Time:1
     action: GetInfo
   list_satellites:
+    notes: "Mesh satellites (e.g. Orbi or MR/MS mesh units) connected to this router."
     kind: read
     mechanism: soap_raw
     tier: 1
     service: DeviceInfo:1
     action: GetCurrentSatellites
   wifi_2g:
+    notes: "2.4 GHz Wi-Fi settings: SSID, channel, mode, region, broadcast and encryption (no password)."
     kind: read
     mechanism: soap_raw
     tier: 1
     service: WLANConfiguration:1
     action: GetInfo
   wifi_5g:
+    notes: "5 GHz Wi-Fi settings: SSID, channel, mode, region, broadcast and encryption (no password)."
     kind: read
     mechanism: soap_raw
     tier: 1
     service: WLANConfiguration:1
     action: Get5GInfo
   wps:
+    notes: "Whether WPS (Wi-Fi Protected Setup) is enabled."
     kind: read
     mechanism: soap_raw
     tier: 1
     service: WLANConfiguration:1
     action: GetWPSMode
   system_log:
+    notes: "The router's system log (recent events such as connections, DHCP leases and admin logins)."
     kind: read
     mechanism: soap_raw
     tier: 1
     service: DeviceInfo:1
     action: GetSystemLogs
   port_forwarding_rules:
+    notes: "Current port-forwarding / port-mapping rules."
     kind: read
     mechanism: soap_raw
     tier: 1
     service: WANIPConnection:1
     action: GetPortMappingInfo
   traffic_meter_settings:
+    notes: "Whether the traffic meter is enabled."
     kind: read
     mechanism: soap_raw
     tier: 1
     service: DeviceConfig:1
     action: GetTrafficMeterEnabled
   supported_features:
+    notes: "The feature list the router firmware advertises over its SOAP API."
     kind: read
     mechanism: soap_raw
     tier: 1

@@ -157,3 +157,31 @@ def test_unknown_secret_store_is_rejected(monkeypatch):
     monkeypatch.setenv("NETGEAR_SECRET_STORE", "vault")
     with pytest.raises(ValueError, match="vault"):
         _make_secret_store("mr80")
+
+
+def _tools(profile):
+    return {t.name: t for t in asyncio.run(build_server(profile, CapabilityEngine(profile, FakeTransport())).list_tools())}
+
+
+def test_every_tool_has_a_real_description_and_title(mr80):
+    for name, tool in _tools(mr80).items():
+        assert tool.description and not tool.description.endswith(" capability " + name), name
+        assert "owner decision" not in tool.description and "Tier-1" not in tool.description, name
+        assert tool.title, name
+
+
+def test_read_and_write_annotations(mr80):
+    tools = _tools(mr80)
+    reads = tools["list_devices"].annotations
+    assert reads.read_only_hint is True and reads.destructive_hint is False and reads.idempotent_hint is True
+    assert reads.open_world_hint is False
+
+    block = tools["set_device_access"].annotations
+    assert block.read_only_hint is False and block.destructive_hint is True and block.idempotent_hint is True
+
+    reboot = tools["reboot"].annotations
+    assert reboot.destructive_hint is True and reboot.idempotent_hint is False
+
+    speed = tools["run_speed_test"].annotations
+    assert speed.destructive_hint is False and speed.idempotent_hint is False
+    assert tools["rename_device"].annotations.destructive_hint is False

@@ -26,7 +26,7 @@ Labels you'll see:
 Run the read-only diagnostic and paste the output into a *Router compatibility report*:
 
 ```sh
-NETGEAR_MODEL=<your-model> uvx --from git+https://github.com/emlama/netgear-mcp netgear-mcp diagnose
+NETGEAR_MODEL=<your-model> uvx netgear-mcp diagnose
 ```
 
 It never changes a setting. The report shows the model, the firmware, and which reads pass, by field name only. No values are included. Check it before pasting anyway.

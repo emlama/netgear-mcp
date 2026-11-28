@@ -29,7 +29,8 @@ capabilities:
     pynetgear_method: set_2g_guest_access_enabled
     params:
       value: "<enable>"
-    notes: >-
+    notes: "Turn the 2.4 GHz guest Wi-Fi network on or off. Arg: enable (boolean). Restarts the radios (30-60 s Wi-Fi drop)."
+    provenance: >-
       Enable/disable the 2.4 GHz guest network. Arg: enable (boolean).
       The pynetgear method name differs by band; 5 GHz is set_guest_wifi_5g.
   set_guest_wifi_5g:
@@ -39,7 +40,8 @@ capabilities:
     pynetgear_method: set_5g_guest_access_enabled
     params:
       value: "<enable>"
-    notes: >-
+    notes: "Turn the 5 GHz guest Wi-Fi network on or off. Arg: enable (boolean). Restarts the radios (30-60 s Wi-Fi drop)."
+    provenance: >-
       Enable/disable the 5 GHz guest network. Arg: enable (boolean).
       The pynetgear method name differs by band; 2.4 GHz is set_guest_wifi_2g.
   set_parental_controls:
@@ -67,17 +69,21 @@ capabilities:
       value: "<enable>"
     notes: "Enable/disable the traffic meter. Arg: enable (boolean)."
   run_speed_test:
+    destructive: false
+    idempotent: false
     kind: write
     mechanism: pynetgear_method
     tier: 1
     pynetgear_method: set_speed_test_start
     notes: Start an internet speed test (no args). Results are read separately.
   reboot:
+    idempotent: false
     kind: write
     mechanism: pynetgear_method
     tier: 1
     pynetgear_method: reboot
-    notes: >-
+    notes: "Reboot the router. Drops all connectivity, wired and Wi-Fi, for about 1-2 minutes. No args."
+    provenance: >-
       Reboot the router (no args). Drops all connectivity for ~1-2 minutes.
       Tier-1 on its proven-method basis (2026-11-20, owner decision): a direct
       no-arg pynetgear.reboot() passthrough identical to the capability the old
@@ -126,6 +132,7 @@ capabilities:
       validate (isLanSubnet, isValidIpAddr, TCP/UDP, <=252 entries), then persist
       via agApi_iptable_nat_addUpnpRule + acosNvramConfig_set('upnp_portmap_entry').
   rename_device:
+    destructive: false
     kind: write
     mechanism: soap_raw
     tier: 1
@@ -140,7 +147,8 @@ capabilities:
       NewDeviceCustomName: "<name>"
       NewDeviceIconChoice: "<dev_icon>"
       DeviceTypeV2: "<dev_type_v2>"
-    notes: >-
+    notes: "Rename an attached device by MAC, keeping its icon. Args: mac (string), name (string)."
+    provenance: >-
       Renames an ATTACHED device by MAC (the UI's edit-name action). Caller passes
       only `mac` + `name`; the transport reads the device's current DeviceType
       (icon) and DeviceTypeV2 from GetAttachDevice2 and resends them so the rename
@@ -156,6 +164,7 @@ capabilities:
       NewDeviceIconChoice and DeviceTypeV2 - via the arg getter at 0x54234. The
       earlier 3-arg attempts omitted DeviceTypeV2 and so hit the missing-arg 402.
   rename_router:
+    destructive: false
     kind: write
     mechanism: soap_raw
     tier: 1
@@ -166,7 +175,8 @@ capabilities:
     params:
       MAC: "<mac>"
       Name: "<name>"
-    notes: >-
+    notes: "Rename the router itself (its device name, not an attached device's; use rename_device for that). Arg: name (string)."
+    provenance: >-
       Renames the ROUTER's own device name (NOT an attached device - see
       rename_device for that). Live-confirmed 2026-11-20 (MR80 V1.1.7.12):
       DeviceInfo:1/SetNetgearDeviceName with the router's own LAN MAC + Name

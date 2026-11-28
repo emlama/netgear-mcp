@@ -1,5 +1,7 @@
 # netgear-mcp
 
+<!-- mcp-name: io.github.emlama/netgear-mcp -->
+
 > [!WARNING]
 > **Experimental.** netgear-mcp has been tested end to end on **one router, a NETGEAR MR80**. Support for the other 114 models is *expected* from the shared API but **not verified on real hardware**. Changing router settings can drop your connection or lock devices out. Use at your own risk, and please [report how it goes](#help-us-support-your-router).
 
@@ -15,7 +17,7 @@ An [MCP](https://modelcontextprotocol.io) server that lets Claude (or any MCP cl
 | **Expected, unverified** | 114 other models: Nighthawk, Orbi, Nighthawk mesh, cable-modem routers, Orbi Pro | The same 25 reads. Writes are disabled until someone confirms them on that model |
 | **Not supported** | Mobile hotspots (Nighthawk M-series), anything off the NETGEAR SOAP API | — |
 
-Reads use NETGEAR's standard SOAP API (the one the Nighthawk app and [pynetgear](https://github.com/MatMaul/pynetgear) use), which is shared across the lineup, so they *should* work everywhere. Some older or cheaper models lack some features, and those reads will fail cleanly. The full list is in [docs/supported-models.md](docs/supported-models.md).
+Reads use NETGEAR's standard SOAP API (the one the Nighthawk app and [pynetgear](https://github.com/MatMaul/pynetgear) use), which is shared across the lineup, so they *should* work everywhere. Some older or cheaper models lack some features, and those reads will fail cleanly. The full list is in [docs/supported-models.md](https://github.com/emlama/netgear-mcp/blob/main/docs/supported-models.md).
 
 **Have one of the 114?** Run `netgear-mcp diagnose` and [open a compatibility report](https://github.com/emlama/netgear-mcp/issues/new?template=model-report.yml). That's how models move from "expected" to "verified".
 
@@ -44,7 +46,7 @@ Safety rails:
 - Writes that aren't verified on your model are never registered as tools at all.
 - Reads redact secret-looking fields (Wi-Fi keys, passphrases) unless you pass `reveal_secrets=true`.
 
-Known gap: `forward_port` (adding a port-forward rule) is disabled everywhere. On the MR80 the router reports success but never saves the rule. See [the validation log](docs/dev/plans/mr80-validation-log.md).
+Known gap: `forward_port` (adding a port-forward rule) is disabled everywhere. On the MR80 the router reports success but never saves the rule. See [the validation log](https://github.com/emlama/netgear-mcp/blob/main/docs/dev/plans/mr80-validation-log.md).
 
 ## Install
 
@@ -63,7 +65,7 @@ On Linux and Windows, use the env store instead (see [Configuration](#configurat
 **2. Check that it can talk to your router** (read-only):
 
 ```sh
-NETGEAR_MODEL=mr80 uvx --from git+https://github.com/emlama/netgear-mcp netgear-mcp diagnose
+NETGEAR_MODEL=mr80 uvx netgear-mcp diagnose
 ```
 
 **3. Register it with your MCP client.** For Claude Code:
@@ -71,7 +73,7 @@ NETGEAR_MODEL=mr80 uvx --from git+https://github.com/emlama/netgear-mcp netgear-
 ```sh
 claude mcp add netgear -s user \
   -e NETGEAR_MODEL=mr80 \
-  -- uvx --from git+https://github.com/emlama/netgear-mcp netgear-mcp
+  -- uvx netgear-mcp
 ```
 
 For Claude Desktop, add the equivalent `command`/`args`/`env` entry to `claude_desktop_config.json`. Restart the client, then ask Claude "what devices are on my network?"
@@ -80,7 +82,7 @@ For Claude Desktop, add the equivalent `command`/`args`/`env` entry to `claude_d
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `NETGEAR_MODEL` | `mr80` | Model profile to load: a file name in [`netgear_mcp/profiles/`](netgear_mcp/profiles/) |
+| `NETGEAR_MODEL` | `mr80` | Model profile to load: a file name in [`netgear_mcp/profiles/`](https://github.com/emlama/netgear-mcp/blob/main/netgear_mcp/profiles/) |
 | `NETGEAR_HOST` | `192.168.1.1` | Router address |
 | `NETGEAR_SECRET_STORE` | `keychain` | `keychain` (macOS) or `env` |
 | `NETGEAR_USER` | `admin` | Admin account name (keychain store) |
@@ -92,7 +94,7 @@ Env-store example:
 ```sh
 claude mcp add netgear -s user \
   -e NETGEAR_MODEL=r7000 -e NETGEAR_SECRET_STORE=env -e NETGEAR_ROUTER_PASSWORD='…' \
-  -- uvx --from git+https://github.com/emlama/netgear-mcp netgear-mcp
+  -- uvx netgear-mcp
 ```
 
 The legacy `NIGHTHAWK_HOST`, `NIGHTHAWK_USER` and `NIGHTHAWK_KEYCHAIN_SERVICE` names still work.
@@ -110,7 +112,7 @@ The legacy `NIGHTHAWK_HOST`, `NIGHTHAWK_USER` and `NIGHTHAWK_KEYCHAIN_SERVICE` n
 3. An automated triage bot labels it and replies with the next step. A maintainer then fixes it or hands it to an AI fix agent, which opens a pull request. Every PR gets human review before merge.
 4. For writes, we may ask you to run one specific no-op test on your router (setting something to the value it already has). Writes can't be confirmed without real hardware.
 
-Bugs and feature ideas go through the other [issue templates](https://github.com/emlama/netgear-mcp/issues/new/choose). The full process is in [CONTRIBUTING.md](CONTRIBUTING.md). Please report security issues [privately](SECURITY.md).
+Bugs and feature ideas go through the other [issue templates](https://github.com/emlama/netgear-mcp/issues/new/choose). The full process is in [CONTRIBUTING.md](https://github.com/emlama/netgear-mcp/blob/main/CONTRIBUTING.md). Please report security issues [privately](https://github.com/emlama/netgear-mcp/blob/main/SECURITY.md).
 
 ## How it works
 
@@ -121,7 +123,7 @@ Hexagonal (ports and adapters) design:
 - **Profiles:** `_netgear_base.yaml` holds the portable reads. Each `<model>.yaml` inherits them and adds that model's verified writes and quirks.
 - **Verification tiers:** *Tier-0* capabilities are known (from pynetgear, community work or firmware disassembly) but unconfirmed, and they ship disabled. *Tier-1* capabilities are confirmed live on real hardware and are enabled.
 
-Design spec: [docs/dev/specs/2026-11-18-netgear-router-mcp-design.md](docs/dev/specs/2026-11-18-netgear-router-mcp-design.md).
+Design spec: [docs/dev/specs/2026-11-18-netgear-router-mcp-design.md](https://github.com/emlama/netgear-mcp/blob/main/docs/dev/specs/2026-11-18-netgear-router-mcp-design.md).
 
 ## Development
 
@@ -130,8 +132,8 @@ uv sync --group dev
 uv run pytest
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [CLAUDE.md](CLAUDE.md).
+See [CONTRIBUTING.md](https://github.com/emlama/netgear-mcp/blob/main/CONTRIBUTING.md) and [CLAUDE.md](https://github.com/emlama/netgear-mcp/blob/main/CLAUDE.md).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/emlama/netgear-mcp/blob/main/LICENSE)

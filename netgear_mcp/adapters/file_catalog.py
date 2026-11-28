@@ -36,6 +36,9 @@ def _parse_capabilities(raw: dict) -> dict[str, CapabilitySpec]:
             writes_table=body.get("writes_table"),
             notes=body.get("notes"),
             evidence=body.get("evidence"),
+            title=body.get("title"),
+            destructive=body.get("destructive"),
+            idempotent=body.get("idempotent"),
         )
         for cid, body in (raw or {}).items()
     }

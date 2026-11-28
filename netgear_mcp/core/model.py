@@ -35,6 +35,11 @@ class CapabilitySpec:
     writes_table: str | None = None
     notes: str | None = None
     evidence: str | None = None
+    # MCP tool presentation. Unset hints get safe defaults in the server:
+    # writes are destructive + idempotent unless a profile says otherwise.
+    title: str | None = None
+    destructive: bool | None = None
+    idempotent: bool | None = None
 
 
 @dataclass(frozen=True)
