@@ -1,8 +1,8 @@
 model: mr80
-firmware_tested: ["1.1.8.20_3.1.112"]
+firmware_tested: ["V1.1.7.12"]
 capabilities:
   # Grandfathered pynetgear writes. All live-confirmed Tier-1 on 2026-11-18
-  # (MR80 1.1.8.20_3.1.112) via no-op set-to-current-value round-trips returning
+  # (MR80 V1.1.7.12) via no-op set-to-current-value round-trips returning
   # ResponseCode 000 -- except reboot, which stays Tier-0 (no args/no wiring to
   # confirm; a live confirm would reboot the router). See mr80-validation-log.md.
   set_device_access:
@@ -144,7 +144,7 @@ capabilities:
       Renames an ATTACHED device by MAC (the UI's edit-name action). Caller passes
       only `mac` + `name`; the transport reads the device's current DeviceType
       (icon) and DeviceTypeV2 from GetAttachDevice2 and resends them so the rename
-      preserves the icon. Live-confirmed 2026-11-20 (MR80 1.1.8.20_3.1.112) as a
+      preserves the icon. Live-confirmed 2026-11-20 (MR80 V1.1.7.12) as a
       no-op (ResponseCode 000). The 402 that blocked this for two sessions was a
       MISSING 4th argument: the httpd SetDeviceNameIconByMAC handler requires
       NewDeviceNameIconMAC + NewDeviceCustomName + NewDeviceIconChoice + DeviceTypeV2;
@@ -168,7 +168,7 @@ capabilities:
       Name: "<name>"
     notes: >-
       Renames the ROUTER's own device name (NOT an attached device - see
-      rename_device for that). Live-confirmed 2026-11-20 (MR80 1.1.8.20_3.1.112):
+      rename_device for that). Live-confirmed 2026-11-20 (MR80 V1.1.7.12):
       DeviceInfo:1/SetNetgearDeviceName with the router's own LAN MAC + Name
       returns ResponseCode 000, with or without a config session, with the MAC
       in colon or bare form. The LAN MAC is auto-sourced from the router

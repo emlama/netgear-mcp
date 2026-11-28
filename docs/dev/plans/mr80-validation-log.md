@@ -1,6 +1,12 @@
 # MR80 live validation log (Task 9)
 
-Date: 2026-11-18. Router: Netgear MR80 at 192.168.1.1, firmware 1.1.8.20_3.1.112.
+Date: 2026-11-18. Router: Netgear MR80 at 192.168.1.1, running firmware **V1.1.7.12**.
+
+> Correction (2026-11-28): earlier revisions of this log recorded the live firmware as
+> 1.1.8.20_3.1.112. That was the *available update* that was downloaded and disassembled
+> for mining; the router itself reported `Firmwareversion: V1.1.7.12` throughout. All live
+> confirmations below ran on V1.1.7.12. Handler addresses cited in the disassembly sections
+> refer to the 1.1.8.20 binaries.
 Scope confirmed this session (owner decision): the two net-new firmware-mined writes
 (`forward_port`, `rename_device`). Grandfathered pynetgear writes not re-run this session.
 
@@ -412,3 +418,14 @@ Remaining non-measured (43): 2 ASINs still 502 (rax50, r6250) + ~41 covered
 models that have NO Amazon listing (EOL; no rating data exists anywhere). This is
 the structural ceiling of real-data coverage. 94 tests passing; 115 covered,
 105 verified.
+
+
+## 2026-11-28 — boolean read fix (found by `netgear-mcp diagnose`)
+
+The first live `diagnose` run showed `guest_2g_enabled` / `guest_5g_enabled` failing and
+`access_control_status` / `parental_controls_status` / `qos_status` returning `{"ok": true}`.
+Raw SOAP probes returned ResponseCode 000 for `GetGuestAccessEnabled` and
+`Get5GGuestAccessEnabled`, so the router was fine: the transport treated a pynetgear `False`
+as a rejection and a `True` as a write-style ack, for reads as well as writes. Reads now
+return the boolean as `{"result": <bool>}`; writes keep the True/False success semantics.
+After the fix, diagnose reports 25/25 reads passing on the MR80 (V1.1.7.12).

@@ -120,6 +120,33 @@ def test_pynetgear_false_return_is_error():
         _transport(FakeClient()).execute(_py("failing"), {})
 
 
+def _py_read(method):
+    return CapabilitySpec(
+        id=method, kind=Kind.READ, mechanism=Mechanism.PYNETGEAR_METHOD,
+        tier=Tier.LIVE_CONFIRMED, pynetgear_method=method,
+    )
+
+
+@pytest.mark.parametrize("value", [True, False])
+def test_pynetgear_boolean_read_returns_the_value(value):
+    # A boolean read (e.g. guest Wi-Fi enabled) must report the state itself:
+    # False is a real answer, not a rejection, and True is not a write-style {"ok": True}.
+    class BoolClient(FakeClient):
+        def get_flag(self):
+            return value
+
+    assert _transport(BoolClient()).execute(_py_read("get_flag"), {}) == {"result": value}
+
+
+def test_pynetgear_read_none_is_error():
+    class NoneClient(FakeClient):
+        def get_flag(self):
+            return None
+
+    with pytest.raises(RuntimeError, match="did not answer"):
+        _transport(NoneClient()).execute(_py_read("get_flag"), {})
+
+
 def test_login_failure_raises():
     with pytest.raises(RuntimeError, match="login"):
         _transport(FakeClient(login=False)).execute(_py("reboot"), {})

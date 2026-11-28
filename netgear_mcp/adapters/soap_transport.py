@@ -234,7 +234,13 @@ class SoapTransport(RouterTransport):
     def _pynetgear(self, spec: CapabilitySpec, args: dict) -> dict:
         kwargs = resolve_pynetgear_args(spec.params, args) if spec.params else dict(args)
         result = getattr(self._client(), spec.pynetgear_method)(**kwargs)
-        if result is None or result is False:
+        if result is None:
+            raise RuntimeError(f"Router rejected or did not answer: {spec.pynetgear_method}")
+        if spec.kind is Kind.READ:
+            # For a read, a boolean IS the answer (e.g. guest Wi-Fi off == False).
+            return {"result": result}
+        # pynetgear writes return True on success and False on rejection.
+        if result is False:
             raise RuntimeError(f"Router rejected or did not answer: {spec.pynetgear_method}")
         return {"ok": True} if result is True else {"result": result}
 
