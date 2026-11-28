@@ -1,0 +1,17 @@
+model: demo
+firmware_tested: ["V1.0.0.1"]
+transport_defaults:
+  port: 80
+capabilities:
+  reboot:
+    kind: write
+    mechanism: soap_raw
+    tier: 1
+    service: DeviceConfig
+    action: Reboot
+  get_wifi:
+    kind: read
+    mechanism: soap_raw
+    tier: 1
+    service: WLANConfiguration
+    action: Get5GInfo

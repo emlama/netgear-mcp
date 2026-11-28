@@ -1,0 +1,19 @@
+# Nighthawk CAX11 — Cable modem router, WiFi 6, dual-band (2.4/5 GHz).
+# DOCSIS 3.1 + AX1800.
+# Coverage profile: inherits the portable NETGEAR genie/pynetgear SOAP reads
+# from _netgear_base.yaml. These reads are model-agnostic across the line, so
+# they apply here; a model may return an error for a read of a feature it lacks.
+# Writes: NONE exposed. Config-changing writes are only surfaced once they are
+# live-confirmed on the specific hardware (see the verification tiers in the
+# re-architecture). They were confirmed on MR80, not on this model, so this
+# profile is read-only by design.
+#
+# Provenance: part of NETGEAR's published router/mesh lineup. The family, WiFi
+# generation and band layout follow NETGEAR's product/comparison pages and
+# model-number conventions; this per-model spec line was NOT each independently
+# re-fetched. firmware_tested is empty: nothing here has been run against this
+# hardware. See docs/supported-models.md for sources and methodology.
+# Established NETGEAR model; not independently re-confirmed in this
+# session's fetched sources (did not surface in the top results).
+model: Nighthawk CAX11
+firmware_tested: []

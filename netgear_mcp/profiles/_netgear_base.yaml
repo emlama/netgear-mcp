@@ -1,0 +1,146 @@
+# Portable Netgear reads shared by all models. Reads are atomic: one SOAP
+# action or one pynetgear method per capability (aggregation is the server's job).
+firmware_tested: []
+transport_defaults:
+  soap: { host: 192.168.1.1, port: 443, ssl: true }
+capabilities:
+  list_devices:
+    kind: read
+    mechanism: pynetgear_method
+    tier: 1
+    pynetgear_method: get_attached_devices_2
+  traffic_usage:
+    kind: read
+    mechanism: pynetgear_method
+    tier: 1
+    pynetgear_method: get_traffic_meter
+  speed_test_result:
+    kind: read
+    mechanism: pynetgear_method
+    tier: 1
+    pynetgear_method: get_new_speed_test_result
+  info:
+    kind: read
+    mechanism: pynetgear_method
+    tier: 1
+    pynetgear_method: get_info
+  system_info:
+    kind: read
+    mechanism: pynetgear_method
+    tier: 1
+    pynetgear_method: get_system_info
+  guest_2g_enabled:
+    kind: read
+    mechanism: pynetgear_method
+    tier: 1
+    pynetgear_method: get_2g_guest_access_enabled
+  guest_5g_enabled:
+    kind: read
+    mechanism: pynetgear_method
+    tier: 1
+    pynetgear_method: get_5g_guest_access_enabled
+  parental_controls_status:
+    kind: read
+    mechanism: pynetgear_method
+    tier: 1
+    pynetgear_method: get_parental_control_enable_status
+  qos_status:
+    kind: read
+    mechanism: pynetgear_method
+    tier: 1
+    pynetgear_method: get_qos_enable_status
+  access_control_status:
+    kind: read
+    mechanism: pynetgear_method
+    tier: 1
+    pynetgear_method: get_block_device_enable_status
+  uptime:
+    kind: read
+    mechanism: soap_raw
+    tier: 1
+    service: DeviceInfo:1
+    action: GetSysUpTime
+  wan_info:
+    kind: read
+    mechanism: soap_raw
+    tier: 1
+    service: WANIPConnection:1
+    action: GetInfo
+  wan_link:
+    kind: read
+    mechanism: soap_raw
+    tier: 1
+    service: WANEthernetLinkConfig:1
+    action: GetEthernetLinkStatus
+  lan_info:
+    kind: read
+    mechanism: soap_raw
+    tier: 1
+    service: LANConfigSecurity:1
+    action: GetInfo
+  remote_management:
+    kind: read
+    mechanism: soap_raw
+    tier: 1
+    service: WANIPConnection:1
+    action: GetRemoteManagementEnableStatus
+  time_zone:
+    kind: read
+    mechanism: soap_raw
+    tier: 1
+    service: DeviceConfig:1
+    action: GetTimeZoneInfo
+  ntp:
+    kind: read
+    mechanism: soap_raw
+    tier: 1
+    service: Time:1
+    action: GetInfo
+  list_satellites:
+    kind: read
+    mechanism: soap_raw
+    tier: 1
+    service: DeviceInfo:1
+    action: GetCurrentSatellites
+  wifi_2g:
+    kind: read
+    mechanism: soap_raw
+    tier: 1
+    service: WLANConfiguration:1
+    action: GetInfo
+  wifi_5g:
+    kind: read
+    mechanism: soap_raw
+    tier: 1
+    service: WLANConfiguration:1
+    action: Get5GInfo
+  wps:
+    kind: read
+    mechanism: soap_raw
+    tier: 1
+    service: WLANConfiguration:1
+    action: GetWPSMode
+  system_log:
+    kind: read
+    mechanism: soap_raw
+    tier: 1
+    service: DeviceInfo:1
+    action: GetSystemLogs
+  port_forwarding_rules:
+    kind: read
+    mechanism: soap_raw
+    tier: 1
+    service: WANIPConnection:1
+    action: GetPortMappingInfo
+  traffic_meter_settings:
+    kind: read
+    mechanism: soap_raw
+    tier: 1
+    service: DeviceConfig:1
+    action: GetTrafficMeterEnabled
+  supported_features:
+    kind: read
+    mechanism: soap_raw
+    tier: 1
+    service: DeviceInfo:1
+    action: GetSupportFeatureListXML

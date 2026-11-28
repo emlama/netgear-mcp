@@ -1,0 +1,17 @@
+model: _netgear_base
+firmware_tested: []
+transport_defaults:
+  port: 5000
+  ssl: false
+capabilities:
+  list_devices:
+    kind: read
+    mechanism: pynetgear_method
+    tier: 1
+    pynetgear_method: get_attached_devices
+  get_wifi:
+    kind: read
+    mechanism: soap_raw
+    tier: 0
+    service: WLANConfiguration
+    action: GetInfo

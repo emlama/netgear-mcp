@@ -1,0 +1,177 @@
+model: mr80
+firmware_tested: ["1.1.8.20_3.1.112"]
+capabilities:
+  # Grandfathered pynetgear writes. All live-confirmed Tier-1 on 2026-11-18
+  # (MR80 1.1.8.20_3.1.112) via no-op set-to-current-value round-trips returning
+  # ResponseCode 000 -- except reboot, which stays Tier-0 (no args/no wiring to
+  # confirm; a live confirm would reboot the router). See mr80-validation-log.md.
+  set_device_access:
+    kind: write
+    mechanism: pynetgear_method
+    tier: 1
+    pynetgear_method: allow_block_device
+    params:
+      mac_addr: "<mac|mac_colon>"       # any MAC spelling; normalized to colon form
+      device_status: "<allow|allow_block>"  # allow=true -> Allow, false -> Block
+    notes: "Allow or block a device by MAC. Args: mac (string), allow (boolean)."
+  set_access_control:
+    kind: write
+    mechanism: pynetgear_method
+    tier: 1
+    pynetgear_method: set_block_device_enable
+    params:
+      value: "<enable>"
+    notes: "Turn the device access-control (block list) feature on/off. Arg: enable (boolean)."
+  set_guest_wifi_2g:
+    kind: write
+    mechanism: pynetgear_method
+    tier: 1
+    pynetgear_method: set_2g_guest_access_enabled
+    params:
+      value: "<enable>"
+    notes: >-
+      Enable/disable the 2.4 GHz guest network. Arg: enable (boolean).
+      The pynetgear method name differs by band; 5 GHz is set_guest_wifi_5g.
+  set_guest_wifi_5g:
+    kind: write
+    mechanism: pynetgear_method
+    tier: 1
+    pynetgear_method: set_5g_guest_access_enabled
+    params:
+      value: "<enable>"
+    notes: >-
+      Enable/disable the 5 GHz guest network. Arg: enable (boolean).
+      The pynetgear method name differs by band; 2.4 GHz is set_guest_wifi_2g.
+  set_parental_controls:
+    kind: write
+    mechanism: pynetgear_method
+    tier: 1
+    pynetgear_method: enable_parental_control
+    params:
+      value: "<enable>"
+    notes: "Enable/disable parental controls. Arg: enable (boolean)."
+  set_qos:
+    kind: write
+    mechanism: pynetgear_method
+    tier: 1
+    pynetgear_method: set_qos_enable_status
+    params:
+      value: "<enable>"
+    notes: "Enable/disable Quality of Service (QoS). Arg: enable (boolean)."
+  set_traffic_meter:
+    kind: write
+    mechanism: pynetgear_method
+    tier: 1
+    pynetgear_method: enable_traffic_meter
+    params:
+      value: "<enable>"
+    notes: "Enable/disable the traffic meter. Arg: enable (boolean)."
+  run_speed_test:
+    kind: write
+    mechanism: pynetgear_method
+    tier: 1
+    pynetgear_method: set_speed_test_start
+    notes: Start an internet speed test (no args). Results are read separately.
+  reboot:
+    kind: write
+    mechanism: pynetgear_method
+    tier: 1
+    pynetgear_method: reboot
+    notes: >-
+      Reboot the router (no args). Drops all connectivity for ~1-2 minutes.
+      Tier-1 on its proven-method basis (2026-11-20, owner decision): a direct
+      no-arg pynetgear.reboot() passthrough identical to the capability the old
+      server exposed and used in daily operation, so the merged server stays a
+      true superset. Not fired during verification by design (a live confirm
+      would reboot the router); it is gated behind the engine's confirm=True.
+
+  # Firmware-mined raw-SOAP writes: tier 0 until live-verified.
+  forward_port:
+    kind: write
+    mechanism: soap_raw
+    tier: 0
+    service: WANIPConnection:1
+    action: AddPortMapping
+    writes_table: upnp_portmap_entry
+    params:
+      # Firmware-real arg set (httpd handler VA 0x7c2d0 -> worker 0x6cf68 fetches exactly these);
+      # the old UPnP-IGD args (NewRemoteHost/NewEnabled/NewLeaseDuration) are NOT read by httpd.
+      NewProtocol: "<protocol>"  # TCP or UDP (anything else -> ResponseCode 402)
+      NewInternalPort: "<internal_port>"
+      NewExternalPort: "<external_port>"  # atoi 0 -> ResponseCode 716
+      NewInternalClient: "<internal_client>"  # must be on the LAN subnet (isLanSubnet) + valid IP
+      NewPortMappingDescription: "<description>"
+    notes: >-
+      Add/persist NOT yet working; stays Tier 0. Disassembly of the httpd
+      AddPortMapping handler (VA 0x7c2d0 -> worker 0x6cf68, 2026-11-20) settled
+      the arg CONTRACT above and the response-code map (402 = bad protocol / not
+      LAN subnet; 716 = port atoi 0; 501 = empty value). With the correct 5 args
+      the call returns ResponseCode 000, BUT the rule is not written to
+      upnp_portmap_entry (GetPortMappingInfo entry count unchanged) and a
+      follow-up DeletePortMapping returns 714 (no such entry). The worker DOES
+      contain the real persist code (agApi_iptable_nat_addUpnpRule +
+      acosNvramConfig_set 'upnp_portmap_entry'); the 000-without-write means our
+      server_sa call reaches a no-write branch in the add loop. OPEN: the exact
+      dispatcher(0x7c2d0)->worker(0x6cf68) buffer marshalling that makes the add
+      loop a no-op from server_sa (vs the UPnP :5000 path that creates entries
+      like the live 'EA Tunnel' game mapping). The static Port-Forwarding UI uses
+      a CGI (mnu_cgi_get_port_forward_page / FW_forward2.htm) + the
+      agApi_fwSetPortForwardByNvram.sh script, which may be the real add route.
+      See mr80-validation-log.md.
+    evidence: >-
+      Disassembled httpd (fw/bins/usr__sbin__httpd): dispatch struct at .data
+      VA 0x1b81f0 {service, action, handler=0x7c2d0}; the handler + add worker
+      0x6cf68 fetch NewProtocol / NewInternalPort / NewExternalPort /
+      NewInternalClient / NewPortMappingDescription via the arg getter 0x54234,
+      validate (isLanSubnet, isValidIpAddr, TCP/UDP, <=252 entries), then persist
+      via agApi_iptable_nat_addUpnpRule + acosNvramConfig_set('upnp_portmap_entry').
+  rename_device:
+    kind: write
+    mechanism: soap_raw
+    tier: 1
+    service: DeviceInfo:1
+    action: SetDeviceNameIconByMAC
+    sourced:
+      dev_mac: mac_colon          # normalize the caller's MAC to colon-upper
+      dev_icon: device_icon       # preserve the device's current icon (DeviceType)
+      dev_type_v2: device_type_v2  # the required 4th arg, preserved from the device
+    params:
+      NewDeviceNameIconMAC: "<dev_mac>"
+      NewDeviceCustomName: "<name>"
+      NewDeviceIconChoice: "<dev_icon>"
+      DeviceTypeV2: "<dev_type_v2>"
+    notes: >-
+      Renames an ATTACHED device by MAC (the UI's edit-name action). Caller passes
+      only `mac` + `name`; the transport reads the device's current DeviceType
+      (icon) and DeviceTypeV2 from GetAttachDevice2 and resends them so the rename
+      preserves the icon. Live-confirmed 2026-11-20 (MR80 1.1.8.20_3.1.112) as a
+      no-op (ResponseCode 000). The 402 that blocked this for two sessions was a
+      MISSING 4th argument: the httpd SetDeviceNameIconByMAC handler requires
+      NewDeviceNameIconMAC + NewDeviceCustomName + NewDeviceIconChoice + DeviceTypeV2;
+      omitting DeviceTypeV2 returns 402. MAC accepted in colon or bare form; works
+      with or without a config session.
+    evidence: >-
+      Cracked by disassembling the httpd handler at VA 0x9ef00 (fw/bins/usr__sbin__httpd):
+      it fetches four SOAP args - NewDeviceNameIconMAC, NewDeviceCustomName,
+      NewDeviceIconChoice and DeviceTypeV2 - via the arg getter at 0x54234. The
+      earlier 3-arg attempts omitted DeviceTypeV2 and so hit the missing-arg 402.
+  rename_router:
+    kind: write
+    mechanism: soap_raw
+    tier: 1
+    service: DeviceInfo:1
+    action: SetNetgearDeviceName
+    sourced:
+      mac: router_lan_mac  # the router's OWN LAN MAC, read at call time; caller passes only name
+    params:
+      MAC: "<mac>"
+      Name: "<name>"
+    notes: >-
+      Renames the ROUTER's own device name (NOT an attached device - see
+      rename_device for that). Live-confirmed 2026-11-20 (MR80 1.1.8.20_3.1.112):
+      DeviceInfo:1/SetNetgearDeviceName with the router's own LAN MAC + Name
+      returns ResponseCode 000, with or without a config session, with the MAC
+      in colon or bare form. The LAN MAC is auto-sourced from the router
+      (LANConfigSecurity:1/GetInfo NewLANMACAddress), so the caller supplies only
+      `name`. Confirmed working by gruijter/netgear.js (setNetgearDeviceName uses
+      lanConfig.NewLANMACAddress). Any attached-device MAC returns 002.
