@@ -1,0 +1,57 @@
+name: Bug report
+description: "Something in netgear-mcp is broken: a crash, a wrong result, a tool that misbehaves."
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Is a specific read failing on your router model?** Use the *Router compatibility report* template instead.
+
+        **Never paste your router password, Wi-Fi keys, MAC addresses or serial number.**
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. Include the tool name if relevant.
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Router model and firmware
+      placeholder: "MR80, V1.1.7.12"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: How you installed netgear-mcp
+      placeholder: "uvx from git (commit abc123) / local checkout"
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: MCP client
+      options: ["Claude Code", "Claude Desktop", "Other"]
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Error output or logs
+      description: The tool result or traceback, with personal data removed.
+      render: text
+  - type: textarea
+    id: diagnose
+    attributes:
+      label: Diagnose report (optional)
+      description: Output of `netgear-mcp diagnose`. It often speeds things up a lot.
+      render: markdown
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed passwords, Wi-Fi keys, MAC addresses and serial numbers from this report.
+          required: true

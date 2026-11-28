@@ -1,16 +1,29 @@
 # netgear-mcp
 
-An [MCP](https://modelcontextprotocol.io) server that lets Claude (or any MCP client) read and change settings on NETGEAR routers. You can check who's on the network, block a device, toggle guest Wi-Fi or run a speed test by asking, without going through the router's web UI.
+> [!WARNING]
+> **Experimental.** netgear-mcp has been tested end to end on **one router, a NETGEAR MR80**. Support for the other 114 models is *expected* from the shared API but **not verified on real hardware**. Changing router settings can drop your connection or lock devices out. Use at your own risk, and please [report how it goes](#help-us-support-your-router).
 
-> **Unofficial.** This project is not affiliated with, endorsed by, or supported by NETGEAR. "NETGEAR", "Nighthawk" and "Orbi" are trademarks of NETGEAR, Inc. Use at your own risk. Changing router settings can drop your connection.
+An [MCP](https://modelcontextprotocol.io) server that lets Claude (or any MCP client) read and change settings on NETGEAR routers. You can ask "who's on the Wi-Fi?", "block the kids' tablet", "is guest Wi-Fi on?" or "run a speed test" instead of clicking through the router's web UI.
+
+*Unofficial. Not affiliated with, endorsed by, or supported by NETGEAR. "NETGEAR", "Nighthawk" and "Orbi" are trademarks of NETGEAR, Inc.*
+
+## Supported routers
+
+| Status | Models | What works |
+|---|---|---|
+| **Verified** | MR80 | All 25 reads and 11 writes, confirmed live on firmware V1.1.7.12 |
+| **Expected, unverified** | 114 other models: Nighthawk, Orbi, Nighthawk mesh, cable-modem routers, Orbi Pro | The same 25 reads. Writes are disabled until someone confirms them on that model |
+| **Not supported** | Mobile hotspots (Nighthawk M-series), anything off the NETGEAR SOAP API | — |
+
+Reads use NETGEAR's standard SOAP API (the one the Nighthawk app and [pynetgear](https://github.com/MatMaul/pynetgear) use), which is shared across the lineup, so they *should* work everywhere. Some older or cheaper models lack some features, and those reads will fail cleanly. The full list is in [docs/supported-models.md](docs/supported-models.md).
+
+**Have one of the 114?** Run `netgear-mcp diagnose` and [open a compatibility report](https://github.com/emlama/netgear-mcp/issues/new?template=model-report.yml). That's how models move from "expected" to "verified".
 
 ## What it can do
 
-The server loads one **model profile** at startup and exposes that profile's *enabled* capabilities as MCP tools.
+**Reads (all models):** attached devices, mesh satellites, router/system info, WAN/LAN info and link status, 2.4/5 GHz Wi-Fi settings, guest-network state, WPS, access-control / parental-controls / QoS status, traffic meter and usage, speed-test results, port-forwarding rules, NTP / time zone / uptime, remote management, and the system log.
 
-**Reads (all 115 supported models):** attached devices, mesh satellites, router/system info, WAN/LAN info and link status, 2.4/5 GHz Wi-Fi settings, guest-network state, WPS, access-control / parental-controls / QoS status, traffic meter and usage, speed-test results, port-forwarding rules, NTP / time zone / uptime, remote management, and the system log.
-
-**Writes (live-confirmed on the MR80 only):**
+**Writes (MR80 only, for now):**
 
 | Tool | What it does |
 |---|---|
@@ -25,20 +38,13 @@ The server loads one **model profile** at startup and exposes that profile's *en
 | `rename_router` | Rename the router itself |
 | `reboot` | Reboot the router (~1–2 min outage) |
 
-Every write needs `confirm=true`, so a client can't change anything by accident. Reads redact secrets (Wi-Fi keys, etc.) unless you pass `reveal_secrets=true`.
+Safety rails:
 
-See [docs/supported-models.md](docs/supported-models.md) for the full model list.
+- Every write needs `confirm=true`. Without it, the tool only describes what it *would* do.
+- Writes that aren't verified on your model are never registered as tools at all.
+- Reads redact secret-looking fields (Wi-Fi keys, passphrases) unless you pass `reveal_secrets=true`.
 
-## Verification tiers
-
-Capabilities come from pynetgear, community reverse-engineering, and disassembling NETGEAR firmware. Each one carries a tier:
-
-- **Tier-0**: known but **not** confirmed against real hardware. Shipped **disabled** and never registered as a tool.
-- **Tier-1**: confirmed live against a real router. **Enabled.**
-
-Reads use the standard NETGEAR SOAP API, which works the same way across the lineup, so every model gets the read set. Writes are per-model and only turn on once someone confirms them on that model. Today that's the MR80 only. If you own another model, please help confirm writes for it (see [Contributing](#contributing)).
-
-Known gap: `forward_port` (adding a port-forward rule) stays Tier-0. The SOAP call returns success but the firmware never persists the rule. Details are in [docs/dev/plans/mr80-validation-log.md](docs/dev/plans/mr80-validation-log.md).
+Known gap: `forward_port` (adding a port-forward rule) is disabled everywhere. On the MR80 the router reports success but never saves the rule. See [the validation log](docs/dev/plans/mr80-validation-log.md).
 
 ## Install
 
@@ -49,12 +55,18 @@ Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 On macOS, use the Keychain (the default):
 
 ```sh
-security add-generic-password -a admin -s netgear-mr80 -w   # prompts for the password
+security add-generic-password -a admin -s netgear-<model> -w   # e.g. netgear-mr80; prompts for the password
 ```
 
-The service name is `netgear-<model>`. On Linux and Windows, use the env store instead (see Configuration).
+On Linux and Windows, use the env store instead (see [Configuration](#configuration)).
 
-**2. Register the server with your MCP client.** For Claude Code:
+**2. Check that it can talk to your router** (read-only):
+
+```sh
+NETGEAR_MODEL=mr80 uvx --from git+https://github.com/emlama/netgear-mcp netgear-mcp diagnose
+```
+
+**3. Register it with your MCP client.** For Claude Code:
 
 ```sh
 claude mcp add netgear -s user \
@@ -62,28 +74,18 @@ claude mcp add netgear -s user \
   -- uvx --from git+https://github.com/emlama/netgear-mcp netgear-mcp
 ```
 
-Or from a local checkout:
-
-```sh
-git clone https://github.com/emlama/netgear-mcp && cd netgear-mcp
-uv sync
-claude mcp add netgear -s user -e NETGEAR_MODEL=mr80 -- uv run --directory "$PWD" netgear-mcp
-```
-
-For Claude Desktop, add the equivalent `command`/`args`/`env` entry to `claude_desktop_config.json`.
+For Claude Desktop, add the equivalent `command`/`args`/`env` entry to `claude_desktop_config.json`. Restart the client, then ask Claude "what devices are on my network?"
 
 ## Configuration
 
 | Variable | Default | Purpose |
 |---|---|---|
+| `NETGEAR_MODEL` | `mr80` | Model profile to load: a file name in [`netgear_mcp/profiles/`](netgear_mcp/profiles/) |
 | `NETGEAR_HOST` | `192.168.1.1` | Router address |
-| `NETGEAR_MODEL` | `mr80` | Model profile to load (file name in `netgear_mcp/profiles/`) |
 | `NETGEAR_SECRET_STORE` | `keychain` | `keychain` (macOS) or `env` |
 | `NETGEAR_USER` | `admin` | Admin account name (keychain store) |
 | `NETGEAR_KEYCHAIN_SERVICE` | `netgear-<model>` | Keychain service name (keychain store) |
 | `NETGEAR_PASSWORD_ENV` | `NETGEAR_ROUTER_PASSWORD` | Name of the env var that holds the password (env store) |
-
-The legacy `NIGHTHAWK_HOST`, `NIGHTHAWK_USER` and `NIGHTHAWK_KEYCHAIN_SERVICE` names still work as fallbacks.
 
 Env-store example:
 
@@ -93,38 +95,42 @@ claude mcp add netgear -s user \
   -- uvx --from git+https://github.com/emlama/netgear-mcp netgear-mcp
 ```
 
-## Notes and caveats
+The legacy `NIGHTHAWK_HOST`, `NIGHTHAWK_USER` and `NIGHTHAWK_KEYCHAIN_SERVICE` names still work.
+
+## Caveats
 
 - The router allows **one admin session at a time**. Using the server can log out an open web-UI session, and the other way round.
 - The router uses a self-signed certificate, so TLS verification is off for the router connection. Run this only on a network you trust.
 - Toggling guest Wi-Fi restarts the radios.
 
-## Architecture
+## Help us support your router
 
-The server follows a hexagonal (ports and adapters) design:
+1. Run `netgear-mcp diagnose` (step 2 above). It's read-only, and the report holds no values, just the model, the firmware, and which reads pass.
+2. [Open a compatibility report](https://github.com/emlama/netgear-mcp/issues/new?template=model-report.yml) and paste it in.
+3. An automated triage bot labels it and replies with the next step. A maintainer then fixes it or hands it to an AI fix agent, which opens a pull request. Every PR gets human review before merge.
+4. For writes, we may ask you to run one specific no-op test on your router (setting something to the value it already has). Writes can't be confirmed without real hardware.
 
-- **Core:** a capability engine that gates writes (tier + `confirm`) and redacts secrets.
-- **Ports/adapters:** a SOAP transport (pynetgear methods plus a raw-envelope writer for firmware-specific actions), a web-UI transport, Keychain and env secret stores, and a YAML model catalog.
-- **Profiles:** `_netgear_base.yaml` holds the portable reads. Each `<model>.yaml` inherits from it and adds that model's writes and quirks.
-- **MCP server:** resolves one profile at startup and registers only its enabled capabilities.
+Bugs and feature ideas go through the other [issue templates](https://github.com/emlama/netgear-mcp/issues/new/choose). The full process is in [CONTRIBUTING.md](CONTRIBUTING.md). Please report security issues [privately](SECURITY.md).
 
-The design spec is [docs/dev/specs/2026-11-18-netgear-router-mcp-design.md](docs/dev/specs/2026-11-18-netgear-router-mcp-design.md).
+## How it works
 
-## Contributing
+Hexagonal (ports and adapters) design:
 
-The most valuable contribution is **confirming writes on a model other than the MR80**:
+- **Core:** a capability engine that gates writes (verification tier + `confirm`) and redacts secrets.
+- **Adapters:** a SOAP transport (pynetgear methods plus a raw-envelope writer for firmware-specific actions), a web-UI transport, Keychain and env secret stores, and a YAML model catalog.
+- **Profiles:** `_netgear_base.yaml` holds the portable reads. Each `<model>.yaml` inherits them and adds that model's verified writes and quirks.
+- **Verification tiers:** *Tier-0* capabilities are known (from pynetgear, community work or firmware disassembly) but unconfirmed, and they ship disabled. *Tier-1* capabilities are confirmed live on real hardware and are enabled.
 
-1. Copy the MR80 write specs into your model's profile at `tier: 0`.
-2. Run each write as a **no-op**: set a value to what it already is, then read it back to check it didn't change.
-3. If the router accepts the call (ResponseCode `000`) and the state reads back correctly, promote the write to `tier: 1` and record the firmware version in `firmware_tested`.
-4. Open a PR with your model, firmware version, and what you ran.
+Design spec: [docs/dev/specs/2026-11-18-netgear-router-mcp-design.md](docs/dev/specs/2026-11-18-netgear-router-mcp-design.md).
 
-Development:
+## Development
 
 ```sh
 uv sync --group dev
 uv run pytest
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CLAUDE.md](CLAUDE.md).
 
 ## License
 

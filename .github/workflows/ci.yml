@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: uv sync --group dev --locked
+      - run: uv run pytest -q
+      - name: Wheel builds and ships every profile
+        run: |
+          uv build --wheel
+          count=$(python3 -m zipfile -l dist/*.whl | grep -c 'netgear_mcp/profiles/.*\.yaml')
+          echo "profiles in wheel: $count"
+          test "$count" -ge 100

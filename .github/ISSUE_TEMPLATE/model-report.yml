@@ -1,0 +1,59 @@
+name: Router compatibility report
+description: "Tell us how netgear-mcp works (or doesn't) on your router model. Paste a `diagnose` report."
+title: "[model] <MODEL> on firmware <VERSION>"
+labels: ["model-report", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Compatibility reports are how support for new models gets added.
+
+        **Run this first** (read-only: it never changes a setting):
+
+        ```sh
+        NETGEAR_MODEL=<your model, e.g. rax50> uvx --from git+https://github.com/emlama/netgear-mcp netgear-mcp diagnose
+        ```
+
+        The report contains only the model, the firmware, and which reads pass, with field names but **no values**.
+        Read it before pasting anyway. **Never paste your router password, Wi-Fi keys, MAC addresses or serial number.**
+  - type: input
+    id: model
+    attributes:
+      label: Router model
+      placeholder: "RAX50"
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware version
+      description: From the diagnose report or the router's web UI.
+      placeholder: "V1.0.2.3"
+    validations:
+      required: true
+  - type: textarea
+    id: diagnose
+    attributes:
+      label: Diagnose report
+      description: Paste the full output of `netgear-mcp diagnose`.
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: writes
+    attributes:
+      label: Writes you tested (optional)
+      description: |
+        Only if you deliberately tried a write on your own router, e.g. set guest Wi-Fi to the value it already had
+        and read it back. Say which write, what you set, and what came back. This is what lets a write get enabled for your model.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I checked that this report contains no passwords, Wi-Fi keys, MAC addresses or serial numbers.
+          required: true

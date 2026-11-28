@@ -1,0 +1,53 @@
+name: Claude fix agent
+
+# Works on an issue or PR when a MAINTAINER asks:
+#   - applies the `claude:fix` label to an issue, or
+#   - comments `@claude <request>` on an issue or PR.
+# The action only runs for users with write access to the repo, so the public can't
+# trigger it. Claude pushes a `claude/...` branch and opens a PR. Nothing merges
+# without a human review and a green CI run.
+
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+
+concurrency:
+  group: claude-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  claude:
+    if: >-
+      (github.event_name == 'issues' && github.event.label.name == 'claude:fix') ||
+      (github.event_name != 'issues' && contains(github.event.comment.body || github.event.review.body || '', '@claude'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v10
+      - run: uv sync --group dev --locked
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          label_trigger: "claude:fix"
+          track_progress: true
+          claude_args: |
+            --model claude-opus-5-5
+            --max-turns 80
+            --allowedTools "Bash(uv run pytest:*),Bash(uv sync:*),Bash(uv run netgear-mcp --help)"
+            --append-system-prompt "Follow CLAUDE.md strictly. CI has no router: never promote a write to tier 1 without live evidence quoted from the issue, and never contact a router. Never copy MACs, SSIDs, serials or device names from issues into the repo. Run `uv run pytest -q` and make it pass before opening a PR. Open a PR that links the issue (Fixes #N), and explain what you changed and what still needs a real router to confirm."

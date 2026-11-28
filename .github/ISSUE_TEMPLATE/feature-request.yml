@@ -1,0 +1,20 @@
+name: Feature request
+description: "Suggest a new capability (a read or write) or an improvement."
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What do you want to be able to do?
+      description: Describe it as something you'd ask Claude, e.g. "pause the kids' devices at 9pm".
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Your router model (if it matters)
+  - type: textarea
+    id: where
+    attributes:
+      label: Where does the router expose it?
+      description: If you know, say where the setting lives in the web UI or app, or name a pynetgear method or SOAP action.
