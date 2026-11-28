@@ -4,6 +4,7 @@ Tool registration path: DYNAMIC (mcp 2.x `MCPServer.add_tool` registers one tool
 """
 
 import os
+import sys
 from pathlib import Path
 
 import urllib3
@@ -91,14 +92,25 @@ def _make_secret_store(model: str) -> SecretStore:
     raise ValueError(f"Unknown NETGEAR_SECRET_STORE '{kind}'; expected 'keychain' or 'env'.")
 
 
-def main() -> None:
+def _make_transport(model: str) -> CompositeTransport:
     host = _env("HOST", "192.168.1.1")
-    model = os.environ.get("NETGEAR_MODEL", "mr80")
-
     secrets = _make_secret_store(model)
-    transport = CompositeTransport(SoapTransport(host, secrets), WebUiTransport(host, secrets))
+    return CompositeTransport(SoapTransport(host, secrets), WebUiTransport(host, secrets))
+
+
+def main() -> None:
+    args = sys.argv[1:]
+    if args[:1] == ["diagnose"]:
+        from netgear_mcp import diagnose
+
+        sys.exit(diagnose.main(_make_transport, PROFILES_DIR, os.environ.get("NETGEAR_MODEL")))
+    if args:
+        sys.exit("usage: netgear-mcp            run the MCP server (stdio)\n"
+                 "       netgear-mcp diagnose   print a read-only compatibility report")
+
+    model = os.environ.get("NETGEAR_MODEL", "mr80")
     profile = FileModelCatalog(PROFILES_DIR).load(model)
-    build_server(profile, CapabilityEngine(profile, transport)).run()
+    build_server(profile, CapabilityEngine(profile, _make_transport(model))).run()
 
 
 if __name__ == "__main__":
